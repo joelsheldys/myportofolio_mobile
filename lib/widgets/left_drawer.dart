@@ -1,5 +1,6 @@
 import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
+import 'package:myportofolio_mobile/screens/academic_list_screen.dart';
 import 'package:myportofolio_mobile/screens/education_form.dart';
 import 'package:myportofolio_mobile/screens/login_screen.dart';
 import 'package:myportofolio_mobile/screens/project_form.dart';
@@ -30,6 +31,27 @@ class LeftDrawer extends StatelessWidget {
     navigator.pop();
     await navigator.push(
       MaterialPageRoute<void>(builder: (context) => const ProjectFormPage()),
+    );
+  }
+
+  Future<void> _openEducationForm(BuildContext context) async {
+    if (!await ensureLoggedIn(context) || !context.mounted) return;
+    if (onAddEducation != null) {
+      onAddEducation!();
+      return;
+    }
+    final navigator = Navigator.of(context);
+    navigator.pop();
+    await navigator.push(
+      MaterialPageRoute<void>(builder: (context) => const EducationFormPage()),
+    );
+  }
+
+  void _openAcademicList(BuildContext context) {
+    final navigator = Navigator.of(context);
+    navigator.pop();
+    navigator.push(
+      MaterialPageRoute<void>(builder: (context) => const AcademicListScreen()),
     );
   }
 
@@ -114,18 +136,13 @@ class LeftDrawer extends StatelessWidget {
           ),
           ListTile(
             leading: const Icon(Icons.school_outlined),
+            title: const Text('View Education'),
+            onTap: () => _openAcademicList(context),
+          ),
+          ListTile(
+            leading: const Icon(Icons.add_circle_outline),
             title: const Text('Add Education'),
-            onTap:
-                onAddEducation ??
-                () {
-                  final navigator = Navigator.of(context);
-                  navigator.pop();
-                  navigator.push(
-                    MaterialPageRoute<void>(
-                      builder: (context) => const EducationFormPage(),
-                    ),
-                  );
-                },
+            onTap: () => _openEducationForm(context),
           ),
           if (isLoggedIn)
             ListTile(
