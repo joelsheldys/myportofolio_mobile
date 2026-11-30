@@ -3,10 +3,50 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:myportofolio_mobile/models/academic.dart';
 import 'package:myportofolio_mobile/models/project.dart';
 import 'package:myportofolio_mobile/services/api_client.dart';
 
 void main() {
+  test(
+    'academic JSON matches serializer fields and ignores response-only data',
+    () {
+      const academic = Academic(
+        id: 'server-id',
+        institution: 'Universitas Indonesia',
+        level: 'kuliah',
+        startYear: 2022,
+        endYear: 2026,
+        levelDisplay: 'Perguruan Tinggi',
+        period: '2022 - 2026',
+        starCount: 2,
+        isStarred: true,
+      );
+
+      expect(academic.toJson(), {
+        'institution': 'Universitas Indonesia',
+        'level': 'kuliah',
+        'start_year': 2022,
+        'end_year': 2026,
+      });
+
+      final decoded = Academic.fromJson({
+        'id': 'server-id',
+        'institution': 'Universitas Indonesia',
+        'level': 'kuliah',
+        'level_display': 'Perguruan Tinggi',
+        'start_year': 2022,
+        'end_year': null,
+        'period': '2022 - Sekarang',
+        'star_count': 2,
+        'is_starred': true,
+      });
+      expect(decoded.id, 'server-id');
+      expect(decoded.endYear, isNull);
+      expect(decoded.period, '2022 - Sekarang');
+    },
+  );
+
   test(
     'project JSON uses API field names and ignores server-only id on POST',
     () {
@@ -123,4 +163,72 @@ void main() {
       ),
     );
   });
+
+  test(
+    'ApiClient fetches public academics and posts them with a token',
+    () async {
+      final client = ApiClient(
+        baseUrl: 'https://api.example.test',
+        client: MockClient((request) async {
+          expect(request.url.path, '/api/v1/academics/');
+          if (request.method == 'GET') {
+            expect(request.headers['Accept'], 'application/json');
+            return http.Response(
+              jsonEncode([
+                {
+                  'id': 'academic-id',
+                  'institution': 'Universitas Indonesia',
+                  'level': 'kuliah',
+                  'level_display': 'Perguruan Tinggi',
+                  'start_year': 2022,
+                  'end_year': null,
+                  'period': '2022 - Sekarang',
+                  'star_count': 0,
+                  'is_starred': false,
+                },
+              ]),
+              200,
+            );
+          }
+
+          expect(request.method, 'POST');
+          expect(request.headers['Authorization'], 'Token abc123');
+          expect(jsonDecode(request.body), {
+            'institution': 'Universitas Indonesia',
+            'level': 'kuliah',
+            'start_year': 2022,
+            'end_year': null,
+          });
+          return http.Response(
+            jsonEncode({
+              'id': 'academic-id',
+              'institution': 'Universitas Indonesia',
+              'level': 'kuliah',
+              'level_display': 'Perguruan Tinggi',
+              'start_year': 2022,
+              'end_year': null,
+              'period': '2022 - Sekarang',
+              'star_count': 0,
+              'is_starred': false,
+            }),
+            201,
+          );
+        }),
+      );
+      addTearDown(client.close);
+
+      final academics = await client.getAcademics();
+      expect(academics.single.institution, 'Universitas Indonesia');
+
+      final created = await client.createAcademic(
+        const Academic(
+          institution: 'Universitas Indonesia',
+          level: 'kuliah',
+          startYear: 2022,
+        ),
+        token: 'abc123',
+      );
+      expect(created.id, 'academic-id');
+    },
+  );
 }

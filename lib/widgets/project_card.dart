@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:http/http.dart' as http;
 import 'package:myportofolio_mobile/models/item_homepage.dart';
+import 'package:myportofolio_mobile/screens/academic_list_screen.dart';
 import 'package:myportofolio_mobile/screens/education_form.dart';
 import 'package:myportofolio_mobile/screens/project_list_screen.dart';
 import 'package:myportofolio_mobile/screens/project_form.dart';
@@ -36,9 +37,20 @@ class ItemCard extends StatelessWidget {
 
     if (item.name == 'Tambah Pendidikan') {
       ScaffoldMessenger.of(context).hideCurrentSnackBar();
+      if (!await ensureLoggedIn(context) || !context.mounted) return;
       Navigator.of(context).push(
         MaterialPageRoute<void>(
           builder: (context) => const EducationFormPage(),
+        ),
+      );
+      return;
+    }
+
+    if (item.name == 'Lihat Pendidikan') {
+      ScaffoldMessenger.of(context).hideCurrentSnackBar();
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (context) => const AcademicListScreen(),
         ),
       );
       return;
