@@ -73,3 +73,30 @@ Untuk membuka formulir dari kartu aksi, saya memakai Navigator.push(). Dengan be
 Saya menggunakan AI assistant melalui Copilot di VS Code dan Claude sebagai pendamping selama pengerjaan Tugas 8. Saya memberikan PDF tugas dan meminta bantuan dengan batasan yang spesifik: memenuhi checklist implementasi saja, tanpa mengerjakan README/refleksi sebelum diminta. AI membantu membuat formulir Pendidikan, validasi input, dialog ringkasan, integrasi kartu aksi dan drawer, serta test widget untuk alur navigasi dan form.
 
 Saya menggunakan AI secara bertahap: meminta implementasi berdasarkan checklist, lalu menjalankan `flutter analyze` dan `flutter test` untuk memeriksa hasilnya. Ketika test menemukan masalah interaksi atau layout, saya meminta penyesuaian dan menjalankan test kembali. AI dapat membuat asumsi atau menghasilkan kode yang belum sesuai dengan perilaku aplikasi, sehingga saran dan hasilnya tetap perlu diperiksa terhadap instruksi tugas dan diverifikasi dengan tool proyek. Keputusan fitur Pendidikan sebagai bagian portofolio yang dipilih serta pemeriksaan akhir tetap menjadi tanggung jawab saya.
+
+### Assignment 9
+1. Kalau mengirim Map mentah, saya harus mengetik nama key sendiri, dan Dart tidak memberi tahu kalau ada salah ketik. Di Dart, nama field memakai camelCase (startYear), sedangkan di Django memakai snake_case (start_year). Dengan fieldRename: FieldRename.snake, perubahan nama itu dilakukan otomatis oleh build_runner, jadi saya tidak perlu menulisnya satu per satu.
+
+Satu bug yang bisa dicegah: kalau saya menulis {'startYear': 2022} secara manual, Django menolaknya dengan error 400 start_year is required. Padahal form di Flutter sudah valid, sehingga data tidak tersimpan dan sulit dicari penyebabnya. Dengan model Academic, toJson() selalu menghasilkan start_year.
+
+includeToJson: false saya pakai untuk id, levelDisplay, period, starCount, dan isStarred. Semua itu dibuat atau dihitung oleh server, jadi tidak perlu dikirim saat POST. Yang dikirim hanya institution, level, start_year, dan end_year. Saya juga memberi nilai default ('', 0, false) supaya aplikasi tidak crash kalau datanya null. endYear dibuat int? karena pendidikan yang masih berjalan belum punya tahun selesai.
+
+2. build() bisa dipanggil berkali-kali, misalnya saat setState, saat keyboard muncul, atau saat layar berputar. Kalau request dibuat di dalam build(), setiap kali build() dipanggil akan muncul request baru. Layar jadi berkedip loading terus dan server kebanjiran request. Kalau dibuat di initState(), request hanya dikirim sekali dan hasilnya disimpan di _academicsFuture. Saat pull-to-refresh atau tombol Retry, saya sengaja membuat Future baru lewat fungsi _reload().
+
+ApiClient melempar ApiException karena null tidak memberi tahu kenapa gagal. Dengan null, aplikasi tidak bisa membedakan sesi habis (401), data salah (400), server error (500), atau tidak ada internet. ApiException membawa kode statusnya, jadi penanganannya bisa berbeda. Di layar daftar, error ditampilkan beserta tombol Retry. Di form, kode 401 membuat sesi dihapus dan pengguna diminta login lagi, sedangkan error lain ditampilkan lewat SnackBar.
+
+3. SessionAuthentication bekerja dengan cara server mengingat siapa yang sudah login, lalu browser menyimpan cookie dan mengirimnya otomatis di setiap request. Karena otomatis, Django meminta CSRF token untuk request tulis supaya situs lain tidak bisa menyalahgunakan cookie itu. Cara ini cocok untuk website, tapi merepotkan untuk aplikasi Flutter.
+
+TokenAuthentication bekerja seperti tiket. Setelah login, aplikasi menerima token, menyimpannya di AuthState, dan mengirimnya sendiri lewat header Authorization: Token <key>. Cara ini tidak memakai cookie, jadi tidak perlu CSRF dan lebih mudah dipakai di mobile. Token juga gampang dicabut: kalau token dihapus lewat Django Admin, request berikutnya mendapat 401.
+
+SessionAuthentication tetap diaktifkan karena backend yang sama masih dipakai oleh website Django, Django Admin, dan Browsable API, yang semuanya login dengan session. Django REST Framework mencoba kedua cara itu, jadi web dan mobile bisa jalan bersamaan.
+
+4. Job build memakai very_good_workflows untuk memeriksa kualitas kode. Di dalamnya ada beberapa langkah. Pertama, workflow mengambil kode dan menyiapkan Flutter. Lalu menjalankan flutter pub get. Setelah itu mengecek format kode, menjalankan flutter analyze, dan menjalankan flutter test dengan coverage. Kalau ada satu langkah yang gagal, seluruh pipeline berhenti. Di workflow saya, setup menjalankan build_runner lebih dulu supaya file *.g.dart ada. coverage_excludes membuat file hasil generasi tidak dihitung dalam coverage (workflow ini memang menyediakan input itu untuk mengecualikan berkas seperti *.g.dart). 
+verygood
+
+Job build_apk hanya jalan kalau job build lulus (needs: build). Job ini membuat APK release dan mengunggahnya sebagai artefak app-release-apk yang bisa diunduh dari halaman GitHub Actions. Kalau APK gagal dibuat, job ikut gagal.
+
+File *.g.dart dimasukkan ke .gitignore karena dibuat otomatis dari kelas model, bukan kode yang saya tulis sendiri. Kalau di-commit, riwayat Git jadi berantakan dan bisa tidak cocok dengan model kalau saya lupa membuat ulang. CI tetap bisa berjalan karena build_runner dijalankan lagi di dalam workflow sebelum analyze dan build. Tanpa itu, akan muncul error Target of URI doesn't exist: 'academic.g.dart'.
+
+#### AI Disclosure
+Dalam pengerjaan Assignment 9 ini, saya menggunakan GitHub Copilot dan Claude sebagai asisten AI untuk membantu memahami checklist tugas, menyusun integrasi API Akademik pada aplikasi Flutter, menyesuaikan autentikasi token pada backend Django, serta menyiapkan dan menjalankan pengujian. Saya memberikan instruksi berdasarkan struktur proyek dan serializer yang tersedia, lalu meninjau serta menguji perubahan secara manual. AI dapat keliru, sehingga saya memeriksa kembali kecocokan field API, alur autentikasi, dan hasil tes sebelum menerima perubahan.
