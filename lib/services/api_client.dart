@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
+import 'package:myportofolio_mobile/models/academic.dart';
 import 'package:myportofolio_mobile/config.dart';
 import 'package:myportofolio_mobile/models/project.dart';
 
@@ -34,6 +35,35 @@ class ApiClient {
     return decoded
         .map((item) => Project.fromJson(item as Map<String, dynamic>))
         .toList();
+  }
+
+  Future<List<Academic>> getAcademics() async {
+    final response = await _client.get(
+      _uri('/api/v1/academics/'),
+      headers: const {'Accept': 'application/json'},
+    );
+    _ensureSuccess(response);
+    final decoded = jsonDecode(response.body) as List<dynamic>;
+    return decoded
+        .map((item) => Academic.fromJson(item as Map<String, dynamic>))
+        .toList();
+  }
+
+  Future<Academic> createAcademic(
+    Academic academic, {
+    required String token,
+  }) async {
+    final response = await _client.post(
+      _uri('/api/v1/academics/'),
+      headers: {
+        'Accept': 'application/json',
+        'Content-Type': 'application/json; charset=UTF-8',
+        'Authorization': 'Token $token',
+      },
+      body: jsonEncode(academic.toJson()),
+    );
+    _ensureSuccess(response);
+    return Academic.fromJson(jsonDecode(response.body) as Map<String, dynamic>);
   }
 
   Future<Project> createProject(
